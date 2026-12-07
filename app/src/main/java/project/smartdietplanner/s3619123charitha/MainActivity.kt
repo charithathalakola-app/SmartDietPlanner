@@ -75,8 +75,16 @@ fun LoadingScreenCheck(isUserLoggedIn: (value: Int) -> Unit) {
         LoadingScreen()
     } else {
 
-        context.startActivity(Intent(context, LoginActivity::class.java))
-        context.finish()
+
+        if (UserAccountData.getLoginStatus(context)) {
+            context.startActivity(Intent(context, HomeActivity::class.java))
+            context.finish()
+        }else{
+            context.startActivity(Intent(context, LoginActivity::class.java))
+            context.finish()
+        }
+
+
 
     }
 }
