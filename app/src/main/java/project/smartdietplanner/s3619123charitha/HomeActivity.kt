@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.RestaurantMenu
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -38,7 +37,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -53,15 +51,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,30 +70,56 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import project.smartdietplanner.s3619123charitha.btmnavigation.DietReminderReceiver
+import project.smartdietplanner.s3619123charitha.db.DietDatabase
+import project.smartdietplanner.s3619123charitha.db.FoodLogEntity
 import java.time.LocalDate
 import java.util.Calendar
 
-private val DietGreen = Color(0xFF31966D)
-private val DietBackground = Color(0xFFF5F8F5)
-private val LightGreen = Color(0xFFE5F3EA)
-private val DietText = Color(0xFF26352D)
-private val GrayText = Color(0xFF858D87)
+val DietGreen = Color(0xFF31966D)
+val DietBackground = Color(0xFFF5F8F5)
+val LightGreen = Color(0xFFE5F3EA)
+val DietText = Color(0xFF26352D)
+val GrayText = Color(0xFF858D87)
 
-private data class Food(val name: String, val category: String, val kcal: Int, val serving: String)
-private data class FoodEntry(
+data class Food(val name: String, val category: String, val kcal: Int, val serving: String)
+data class FoodEntry @RequiresApi(Build.VERSION_CODES.O) constructor(
     val food: Food,
     val meal: String,
-    val date: String = LocalDate.now().toString()
+    val date: String = LocalDate.now().toString(),
+    val id: Long = 0
 )
 
-private val foods = listOf(
-    Food("Oatmeal", "Breakfast", 150, "1 bowl"), Food("Banana", "Fruit", 105, "1 medium"),
-    Food("Greek yogurt", "Dairy", 120, "170 g"), Food("Boiled egg", "Protein", 78, "1 large"),
-    Food("Grilled chicken", "Protein", 250, "150 g"), Food("Brown rice", "Grains", 215, "1 cup"),
-    Food("Vegetable curry", "Vegetables", 180, "1 cup"), Food("Chapati", "Grains", 120, "1 piece"),
-    Food("Apple", "Fruit", 95, "1 medium"), Food("Lentil soup", "Protein", 190, "1 bowl"),
-    Food("Mixed salad", "Vegetables", 90, "1 bowl"), Food("Almonds", "Snack", 165, "28 g")
+val foods = listOf(
+    Food("Oatmeal", "Breakfast", 150, "1 bowl"),
+    Food("Banana", "Fruit", 105, "1 medium"),
+    Food("Greek yogurt", "Dairy", 120, "170 g"),
+    Food("Boiled egg", "Protein", 78, "1 large"),
+    Food("Grilled chicken", "Protein", 250, "150 g"),
+    Food("Brown rice", "Grains", 215, "1 cup"),
+    Food("Vegetable curry", "Vegetables", 180, "1 cup"),
+    Food("Chapati", "Grains", 120, "1 piece"),
+    Food("Apple", "Fruit", 95, "1 medium"),
+    Food("Lentil soup", "Protein", 190, "1 bowl"),
+    Food("Mixed salad", "Vegetables", 90, "1 bowl"),
+    Food("Almonds", "Snack", 165, "28 g"),
+    Food("Baked beans", "Breakfast", 160, "½ can"),
+    Food("Porridge", "Breakfast", 190, "1 bowl"),
+    Food("Scrambled eggs", "Breakfast", 200, "2 eggs"),
+    Food("Wholemeal toast", "Grains", 100, "1 slice"),
+    Food("Jacket potato", "Grains", 280, "1 medium"),
+    Food("Fish and chips", "Main meal",  350, "1 portion"),
+    Food("Shepherd's pie", "Main meal", 420, "1 serving"),
+    Food("Chicken tikka masala", "Main meal", 480, "1 serving"),
+    Food("Sausage", "Protein", 150, "1 sausage"),
+    Food("Roast chicken", "Protein", 230, "150 g"),
+    Food("Cheddar cheese", "Dairy", 125, "30 g"),
+    Food("Strawberries", "Fruit", 50, "100 g"),
+    Food("Broccoli", "Vegetables", 55, "1 cup"),
+    Food("Scone", "Snack", 230, "1 scone"),
+    Food("Tea with semi-skimmed milk", "Drink", 25, "1 mug")
 )
 
 class HomeActivity : ComponentActivity() {
@@ -103,9 +129,16 @@ class HomeActivity : ComponentActivity() {
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 private fun SmartDietPlannerApp() {
     val nav = rememberNavController()
+    val context = LocalContext.current
+    val dao = remember(context) {
+        DietDatabase.getInstance(context).dietDao()
+    }
+    val scope = rememberCoroutineScope()
+
     var name by remember { mutableStateOf("User") }
     var age by remember { mutableStateOf("25") }
     var gender by remember { mutableStateOf("Female") }
@@ -115,16 +148,51 @@ private fun SmartDietPlannerApp() {
     var calorieTarget by remember { mutableIntStateOf(2000) }
     var waterTarget by remember { mutableIntStateOf(2000) }
     var waterMl by remember { mutableIntStateOf(750) }
-    var entries by remember {
-        mutableStateOf(
-            listOf(
-                FoodEntry(foods[0], "Breakfast"), FoodEntry(foods[1], "Breakfast"),
-                FoodEntry(foods[5], "Lunch"), FoodEntry(foods[6], "Lunch")
-            )
-        )
+
+    // Room will replace this list with the saved food logs.
+    var entries by remember { mutableStateOf(emptyList<FoodEntry>()) }
+
+    // Observe database changes so newly logged food appears in the UI.
+    LaunchedEffect(dao) {
+        dao.observeFoodLogs().collect { rows ->
+            entries = rows.map { row ->
+                FoodEntry(
+                    food = Food(
+                        name = row.foodName,
+                        category = row.category,
+                        kcal = row.calories,
+                        serving = row.serving
+                    ),
+                    meal = row.meal,
+                    date = row.date,
+                    id = row.id
+                )
+            }
+        }
     }
-    val todays = entries.filter { it.date == LocalDate.now().toString() }
-    val consumed = todays.sumOf { it.food.kcal }
+
+    // Save each food entry to Room.
+    val logFood: (Food, String) -> Unit = { food, meal ->
+        scope.launch(Dispatchers.IO) {
+            dao.addFoodLog(
+                FoodLogEntity(
+                    foodName = food.name,
+                    category = food.category,
+                    calories = food.kcal,
+                    serving = food.serving,
+                    meal = meal,
+                    date = LocalDate.now().toString()
+                )
+            )
+        }
+    }
+
+    val todays = entries.filter {
+        it.date == LocalDate.now().toString()
+    }
+    val consumed = todays.sumOf {
+        it.food.kcal
+    }
 
     MaterialTheme(
         colorScheme = lightColorScheme(
@@ -134,7 +202,9 @@ private fun SmartDietPlannerApp() {
     ) {
         Scaffold(
             containerColor = DietBackground,
-            bottomBar = { DietBottomBar(nav) }
+            bottomBar = {
+                DietBottomBar(nav)
+            }
         ) { inset ->
             NavHost(
                 navController = nav,
@@ -143,9 +213,17 @@ private fun SmartDietPlannerApp() {
             ) {
                 composable("home") {
                     DashboardScreen(
-                        name, calorieTarget, consumed, todays, waterMl, waterTarget,
-                        onNavigate = { nav.navigate(it) }, onAdd = { nav.navigate("food") })
+                        name,
+                        calorieTarget,
+                        consumed,
+                        todays,
+                        waterMl,
+                        waterTarget,
+                        onNavigate = { nav.navigate(it) },
+                        onAdd = { nav.navigate("food") }
+                    )
                 }
+
                 composable("profile") {
                     ProfileScreen(
                         name,
@@ -163,53 +241,81 @@ private fun SmartDietPlannerApp() {
                         calorieTarget,
                         { calorieTarget = it },
                         onBmi = { nav.navigate("bmi") },
-                        onReminders = { nav.navigate("reminders") })
+                        onReminders = { nav.navigate("reminders") }
+                    )
                 }
+
                 composable("bmi") {
                     BmiScreen(
                         heightCm,
                         weightKg,
                         { heightCm = it },
-                        { weightKg = it })
-                }
-                composable("food") {
-                    FoodScreen(
-                        "Breakfast",
-                        entries,
-                        onLog = { food, meal -> entries = entries + FoodEntry(food, meal) })
-                }
-                composable("food/{meal}") { entry ->
-                    FoodScreen(
-                        entry.arguments?.getString("meal") ?: "Breakfast",
-                        entries,
-                        onLog = { food, meal -> entries = entries + FoodEntry(food, meal) })
-                }
-                composable("plan") {
-                    MealPlanScreen(
-                        todays,
-                        onAdd = { meal -> nav.navigate("food/$meal") })
-                }
-                composable("water") {
-                    WaterScreen(
-                        waterMl,
-                        waterTarget,
-                        { waterMl = (waterMl + it).coerceAtLeast(0) },
-                        { waterTarget = it })
-                }
-                composable("progress") {
-                    ProgressScreen(
-                        calorieTarget,
-                        consumed,
-                        waterMl,
-                        waterTarget,
-                        entries
+                        { weightKg = it },
+                        onBack = { nav.popBackStack() }
                     )
                 }
-                composable("reminders") { RemindersScreen() }
+
+                composable("food") {
+                    FoodScreen(
+                        initialMeal = "Breakfast",
+                        entries = entries,
+                        onLog = logFood
+                    )
+                }
+
+                composable("food/{meal}") { entry ->
+                    FoodScreen(
+                        initialMeal = entry.arguments?.getString("meal")
+                            ?: "Breakfast",
+                        entries = entries,
+                        onLog = logFood
+                    )
+                }
+
+                composable("plan") {
+                    MealPlanScreen(
+                        entries = todays,
+                        onAdd = { meal ->
+                            nav.navigate("food/$meal")
+                        },
+                        onDelete = { entryId ->
+                            scope.launch(Dispatchers.IO) {
+                                dao.deleteFoodLog(entryId)
+                            }
+                        }
+                    )
+                }
+
+                composable("water") {
+                    WaterScreen(
+                        water = waterMl,
+                        target = waterTarget,
+                        setWater = { waterMl = it },
+                        setTarget = { waterTarget = it },
+                        dao = dao,
+                        onBack = { nav.popBackStack() }
+                    )
+                }
+
+                composable("progress") {
+                    ProgressScreen(
+                        target = calorieTarget,
+                        consumed = consumed,
+                        water = waterMl,
+                        waterTarget = waterTarget,
+                        entries = entries,
+                        onBack = { nav.popBackStack() }
+                    )
+                }
+
+                composable("reminders") {
+                    RemindersScreen()
+                }
             }
         }
     }
 }
+
 
 @Composable
 private fun DietBottomBar(nav: NavHostController) {
@@ -233,7 +339,7 @@ private fun DietBottomBar(nav: NavHostController) {
 }
 
 @Composable
-private fun DashboardScreen(
+private fun DashboardScreenOld(
     name: String, target: Int, consumed: Int, meals: List<FoodEntry>, water: Int, waterTarget: Int,
     onNavigate: (String) -> Unit, onAdd: () -> Unit
 ) {
@@ -565,392 +671,13 @@ private fun ProfileScreen(
     }
 }
 
-@Composable
-private fun BmiScreen(
-    height: String,
-    weight: String,
-    setHeight: (String) -> Unit,
-    setWeight: (String) -> Unit
-) {
-    var h by remember(height) { mutableStateOf(height) };
-    var w by remember(weight) { mutableStateOf(weight) }
-    val hm = h.toFloatOrNull()?.div(100f) ?: 0f;
-    val kg = w.toFloatOrNull() ?: 0f
-    val bmi = if (hm > 0f && kg > 0f) kg / (hm * hm) else 0f
-    val category = when {
-        bmi <= 0 -> "Enter your height and weight"; bmi < 18.5 -> "Below the typical range"; bmi < 25 -> "Within the typical range"; bmi < 30 -> "Above the typical range"; else -> "High BMI range"
-    }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Text("BMI Calculator", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = DietText)
-        Text(
-            "BMI is a general screening measure and does not diagnose health conditions.",
-            color = GrayText
-        )
-        OutlinedTextField(
-            h,
-            { h = it.filter { c -> c.isDigit() || c == '.' }; setHeight(h) },
-            Modifier.fillMaxWidth(),
-            label = { Text("Height (cm)") })
-        OutlinedTextField(
-            w,
-            { w = it.filter { c -> c.isDigit() || c == '.' }; setWeight(w) },
-            Modifier.fillMaxWidth(),
-            label = { Text("Weight (kg)") })
-        Card(colors = CardDefaults.cardColors(containerColor = LightGreen)) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text("Your BMI", color = GrayText); Text(
-                if (bmi > 0) "%.1f".format(bmi) else "—",
-                fontSize = 38.sp,
-                fontWeight = FontWeight.Bold,
-                color = DietGreen
-            ); Text(category, color = DietText, fontWeight = FontWeight.SemiBold)
-            }
-        }
-        Text("Helpful habits", fontWeight = FontWeight.Bold, color = DietText)
-        Text(
-            "• Aim for regular meals with vegetables, fruit, whole grains and protein.\n• Choose gradual, sustainable changes and stay hydrated.\n• Consider a healthcare professional for personal advice.",
-            color = GrayText,
-            style = TextStyle(lineHeight = 22.sp)
-        )
-    }
-}
 
-@Composable
-private fun FoodScreen(
-    initialMeal: String,
-    entries: List<FoodEntry>,
-    onLog: (Food, String) -> Unit
-) {
-    var query by remember { mutableStateOf("") };
-    var category by remember { mutableStateOf("All") };
-    var meal by remember(initialMeal) { mutableStateOf(initialMeal) }
-    val categories = listOf("All") + foods.map { it.category }.distinct()
-    val visible = foods.filter {
-        it.name.contains(
-            query,
-            true
-        ) && (category == "All" || it.category == category)
-    }
-    LazyColumn(
-        Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item {
-            Text(
-                "Food & Calorie Log",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = DietText
-            ); Text("Choose a meal, then add foods you've eaten.", color = GrayText)
-        }
-        item {
-            OutlinedTextField(
-                query,
-                { query = it },
-                Modifier.fillMaxWidth(),
-                label = { Text("Search foods") },
-                leadingIcon = { Icon(Icons.Default.Search, null) },
-                singleLine = true
-            )
-        }
-        item {
-            Text(
-                "Meal",
-                fontWeight = FontWeight.SemiBold
-            ); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(
-                "Breakfast",
-                "Lunch",
-                "Dinner",
-                "Snack"
-            ).forEach {
-                FilterChip(
-                    selected = meal == it,
-                    onClick = { meal = it },
-                    label = { Text(it) })
-            }
-        }
-        }
-        item {
-            Text(
-                "Category",
-                fontWeight = FontWeight.SemiBold
-            ); Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            categories.take(5).forEach {
-                FilterChip(
-                    selected = category == it,
-                    onClick = { category = it },
-                    label = { Text(it) })
-            }
-        }
-        }
-        item { Text("Food catalog", fontWeight = FontWeight.Bold, color = DietText) }
-        items(visible) { food ->
-            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            food.name,
-                            fontWeight = FontWeight.SemiBold,
-                            color = DietText
-                        ); Text(
-                        "${food.category} · ${food.serving} · ${food.kcal} kcal",
-                        color = GrayText,
-                        fontSize = 12.sp
-                    )
-                    }
-                    TextButton(onClick = { onLog(food, meal) }) { Text("Add", color = DietGreen) }
-                }
-            }
-        }
-        item {
-            Text(
-                "Today's log · ${
-                    entries.filter { it.date == LocalDate.now().toString() }.sumOf { it.food.kcal }
-                } kcal", fontWeight = FontWeight.Bold
-            )
-        }
-        items(entries.filter { it.date == LocalDate.now().toString() }.asReversed()) { entry ->
-            Text(
-                "${entry.meal}: ${entry.food.name} — ${entry.food.kcal} kcal",
-                color = GrayText
-            )
-        }
-    }
-}
 
-@Composable
-private fun MealPlanScreen(entries: List<FoodEntry>, onAdd: (String) -> Unit) {
-    LazyColumn(
-        Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Text(
-                "Today's Meal Plan",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = DietText
-            ); Text(LocalDate.now().toString(), color = GrayText)
-        }
-        listOf("Breakfast", "Lunch", "Dinner").forEach { meal ->
-            val mealEntries =
-                entries.filter { it.date == LocalDate.now().toString() && it.meal == meal }
-            item {
-                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                meal,
-                                fontWeight = FontWeight.Bold,
-                                color = DietText
-                            ); Text(
-                            "${mealEntries.sumOf { it.food.kcal }} kcal",
-                            color = DietGreen,
-                            fontWeight = FontWeight.Bold
-                        )
-                        }
-                        if (mealEntries.isEmpty()) Text(
-                            "No foods planned yet",
-                            color = GrayText
-                        ) else mealEntries.forEach {
-                            Text(
-                                "• ${it.food.name} (${it.food.kcal} kcal)",
-                                color = GrayText
-                            )
-                        }
-                        TextButton(onClick = { onAdd(meal) }) {
-                            Text(
-                                "Add foods",
-                                color = DietGreen
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Text(
-                "Suggestion",
-                fontWeight = FontWeight.Bold
-            ); Text(
-            "Try a mix of vegetables, whole grains and a protein source across your meals.",
-            color = GrayText
-        )
-        }
-    }
-}
 
-@Composable
-private fun WaterScreen(
-    water: Int,
-    target: Int,
-    onChange: (Int) -> Unit,
-    setTarget: (Int) -> Unit
-) {
-    var targetText by remember(target) { mutableStateOf(target.toString()) }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("Water Tracker", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = DietText)
-        Spacer(Modifier.height(8.dp)); Text(
-        "$water ml",
-        fontSize = 38.sp,
-        fontWeight = FontWeight.Bold,
-        color = DietGreen
-    ); Text("of $target ml daily target", color = GrayText)
-        LinearProgressIndicator(
-            progress = {
-                (water.toFloat() / target.coerceAtLeast(1)).coerceIn(
-                    0f,
-                    1f
-                )
-            }, Modifier
-                .fillMaxWidth()
-                .height(10.dp), color = DietGreen, trackColor = LightGreen
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(
-                onClick = { onChange(250) },
-                colors = ButtonDefaults.buttonColors(containerColor = DietGreen)
-            ) { Text("+ 250 ml") }; OutlinedButton(onClick = { onChange(-250) }) { Text("− 250 ml") }
-        }
-        OutlinedTextField(
-            targetText,
-            {
-                targetText = it.filter(Char::isDigit); targetText.toIntOrNull()
-                ?.takeIf { n -> n > 0 }?.let(setTarget)
-            },
-            Modifier.fillMaxWidth(),
-            label = { Text("Daily water target (ml)") },
-            singleLine = true
-        )
-        Text(
-            "Your target can be adjusted to your needs. Ask a health professional for personal guidance.",
-            color = GrayText
-        )
-    }
-}
 
-@Composable
-private fun ProgressScreen(
-    target: Int,
-    consumed: Int,
-    water: Int,
-    waterTarget: Int,
-    entries: List<FoodEntry>
-) {
-    val days = entries.groupBy { it.date }.toSortedMap(compareByDescending { it })
-    LazyColumn(
-        Modifier
-            .fillMaxSize()
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Text(
-                "Diet Progress",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = DietText
-            ); Text("Daily overview", color = GrayText)
-        }
-        item {
-            SummaryCard(
-                "Calories",
-                "$consumed / $target kcal",
-                if (consumed <= target) "Within today's target" else "Over today's target"
-            )
-        }
-        item {
-            SummaryCard(
-                "Water",
-                "$water / $waterTarget ml",
-                "${(water * 100 / waterTarget.coerceAtLeast(1)).coerceAtMost(100)}% of target"
-            )
-        }
-        item { Text("Recent food logs", fontWeight = FontWeight.Bold, color = DietText) }
-        if (days.isEmpty()) item {
-            Text(
-                "Your daily food history will appear here.",
-                color = GrayText
-            )
-        }
-        days.entries.take(7).forEach { (date, dayEntries) ->
-            item {
-                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp)
-                    ) {
-                        Text(
-                            date,
-                            fontWeight = FontWeight.SemiBold,
-                            color = DietText
-                        ); Text(
-                        "${dayEntries.sumOf { it.food.kcal }} kcal · ${dayEntries.size} foods",
-                        color = DietGreen
-                    )
-                        Text(
-                            dayEntries.joinToString { it.food.name },
-                            color = GrayText,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
-@Composable
-private fun SummaryCard(title: String, value: String, note: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Text(title, color = GrayText); Text(
-            value,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = DietGreen
-        ); Text(note, color = DietText)
-        }
-    }
-}
+
+
 
 @Composable
 private fun RemindersScreen() {
