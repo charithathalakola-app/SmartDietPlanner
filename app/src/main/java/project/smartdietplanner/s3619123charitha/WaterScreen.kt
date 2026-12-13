@@ -37,14 +37,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import project.smartdietplanner.s3619123charitha.db.DietDao
+import project.smartdietplanner.s3619123charitha.db.DietDatabase
 import project.smartdietplanner.s3619123charitha.db.WaterLogEntity
 import java.time.LocalDate
+
+@RequiresApi(Build.VERSION_CODES.O)
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun WaterScreenPreview() {
+    val context = LocalContext.current
+    val dao = remember(context) {
+        DietDatabase.getInstance(context).dietDao()
+    }
+
+    WaterScreen(
+        water = 1500,
+        target = 2500,
+        setWater = {},
+        setTarget = {},
+        dao = dao,
+        onBack = {}
+    )
+}
+
+
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable

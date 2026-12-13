@@ -43,6 +43,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontVariation.weight
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.database.FirebaseDatabase
@@ -74,7 +75,8 @@ fun SignUpScreen() {
     var errorMessage by remember { mutableStateOf("") }
 
 
-    val context = LocalContext.current as Activity
+    val context = LocalContext.current
+    val activity = context as? Activity
 
     Column(
         modifier = Modifier
@@ -287,7 +289,7 @@ fun SignUpScreen() {
                                 LoginActivity::class.java
                             )
                         )
-                        context.finish()
+                        activity?.finish()
                     }
                 )
             }
@@ -343,3 +345,8 @@ data class UserData(
     var password: String = ""
 )
 
+@Preview(showBackground = true)
+@Composable
+fun RegisterScreenPreview() {
+    SignUpScreen()
+}

@@ -27,9 +27,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun ProgressScreenPreview() {
+    ProgressScreen(
+        target = 2000,
+        consumed = 1250,
+        water = 1500,
+        waterTarget = 2500,
+        entries = emptyList(),
+        onBack = {}
+    )
+}
 
 @Composable
 fun ProgressScreen(
