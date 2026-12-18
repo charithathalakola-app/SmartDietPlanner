@@ -31,8 +31,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun BmiScreenPreview() {
+    BmiScreen(
+        height = "175",
+        weight = "70",
+        setHeight = {},
+        setWeight = {},
+        onBack = {}
+    )
+}
 
 @Composable
 fun BmiScreen(

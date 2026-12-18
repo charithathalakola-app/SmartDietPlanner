@@ -51,6 +51,21 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Surface
+import androidx.compose.ui.tooling.preview.Preview
+
+
+@RequiresApi(Build.VERSION_CODES.O)
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun FoodScreenPreview() {
+    FoodScreen(
+        initialMeal = "Breakfast",
+        entries = emptyList(),
+        onLog = { food, quantity ->
+            // Preview callback
+        }
+    )
+}
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable

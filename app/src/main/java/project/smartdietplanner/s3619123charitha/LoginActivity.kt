@@ -76,8 +76,10 @@ fun SignInScreen() {
     var errorMessage by remember { mutableStateOf("") }
 
 
-    val context = LocalContext.current as Activity
+//    val context = LocalContext.current as Activity
 
+    val context = LocalContext.current
+    val activity = context as? Activity
 
     Column(
         modifier = Modifier
@@ -205,7 +207,7 @@ fun SignInScreen() {
                                 RegisterActivity::class.java
                             )
                         )
-                        context.finish()
+                        activity?.finish()
                     }
                 )
             }
