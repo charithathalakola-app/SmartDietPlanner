@@ -1,6 +1,7 @@
 package project.smartdietplanner.s3619123charitha
 
 
+import android.app.Activity
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
@@ -241,7 +243,11 @@ private fun SmartDietPlannerApp() {
                         calorieTarget,
                         { calorieTarget = it },
                         onBmi = { nav.navigate("bmi") },
-                        onReminders = { nav.navigate("reminders") }
+                        onReminders = { nav.navigate("reminders") },
+                        onLogout = {
+                            context.startActivity(Intent(context, LoginActivity::class.java))
+                            (context as Activity).finish()
+                        }
                     )
                 }
 
@@ -530,7 +536,8 @@ private fun ProfileScreen(
     target: Int,
     setTarget: (Int) -> Unit,
     onBmi: () -> Unit,
-    onReminders: () -> Unit
+    onReminders: () -> Unit,
+    onLogout: () -> Unit
 ) {
     var ageText by remember(age) { mutableStateOf(age) };
     var targetText by remember(target) { mutableStateOf(target.toString()) }
@@ -543,12 +550,26 @@ private fun ProfileScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text(
-                "My Profile",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = DietText
-            ); Text("Personalize your daily nutrition plan", color = GrayText)
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier) {
+                    Text(
+                        "My Profile",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DietText
+                    ); Text("Personalize your daily nutrition plan", color = GrayText)
+
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                IconButton(onClick = onLogout) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ExitToApp,
+                        contentDescription = "Log out"
+                    )
+                }
+            }
         }
         item {
             OutlinedTextField(
